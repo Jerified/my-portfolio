@@ -1,6 +1,29 @@
 
 export const projects = [
   {
+    id: "everrise",
+    title: "Everrise",
+    company: "Everrise Cooperative",
+    role: "Full-Stack Developer",
+    location: "Lagos, Nigeria",
+    description: "A cooperative savings platform that helps traders and workers build credit through small daily contributions. Members save together in clusters — a market, workplace, or community — track every naira from their dashboard, and become eligible for Everrise credit after three months of continuous saving.",
+    image: "/everrise.png",
+    link: "https://www.everriseltd.com/",
+    technologies: ["Next.js", "TypeScript", "Tailwind CSS", "Payment Gateway", "Webhooks"],
+    achievements: [
+      "Built phone-number registration and login flows tailored for market traders and everyday savers",
+      "Developed the member dashboard with balance, contribution history, withdrawal requests, and credit-eligibility tracking",
+      "Integrated a payment gateway so balances update only after the gateway confirms each payment, with safe handling of duplicate webhooks",
+      "Designed a clean, mobile-first landing page explaining clusters, daily saving, and the path to credit"
+    ],
+    impact: [
+      "Gives cluster members a transparent record of every daily contribution",
+      "Turns consistent saving history into a clear path to credit eligibility",
+      "Launched with its first cluster at Mile 12 Market, Lagos"
+    ],
+    type: "live"
+  },
+  {
     id: "validds",
     title: "ValidDs",
     company: "ValidDs",
@@ -32,7 +55,7 @@ export const projects = [
     duration: "10/2024 - 09/2025",
     location: "Remote",
     description: "Modern e-commerce platform revolutionizing grocery shopping with AI-powered recommendations. Features product browsing, cart management, and seamless checkout. Built with robust authentication, real-time inventory updates, and personalized content generation using OpenAI API.",
-    image: "/FeedMe_1.png",
+    image: "/FeedMe_2.png",
     link: "https://www.shopfeedme.com/",
     // github: "https://github.com/jeremiah4life/feedme",
     technologies: ["Next.js", "Node.js", "TypeScript", "Supabase"],

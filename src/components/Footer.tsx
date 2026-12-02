@@ -53,7 +53,7 @@ const Footer = () => {
                 <TbBrandGithub className='text-white text-3xl' />
             </Link> */}
         </div>
-        <p className="pt-10 text-gray-500 flex justify-center">OYEDELE JEREMIAH <span className="text-[#feb47b] indent-2">&copy; 2025</span></p>
+        <p className="pt-10 text-gray-500 flex justify-center">OYEDELE JEREMIAH <span className="text-[#feb47b] indent-2">&copy; 2026</span></p>
     </div>
   ) 
 }

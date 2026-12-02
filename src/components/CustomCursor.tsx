@@ -4,46 +4,41 @@ import React, { useEffect, useState } from 'react';
 import { motion, useMotionValue } from 'framer-motion';
 
 export const CustomCursor = () => {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [isVisible, setIsVisible] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  // Motion values update the DOM directly — no React re-render per mousemove
+  const x = useMotionValue(-100);
+  const y = useMotionValue(-100);
 
   useEffect(() => {
-    // Check if device supports mouse (desktop)
-    const checkIsDesktop = () => {
-      setIsDesktop(window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (!isDesktop) return;
+    const onMove = (e: MouseEvent) => {
+      x.set(e.clientX - 12);
+      y.set(e.clientY - 12);
+      setIsVisible((v) => (v ? v : true));
     };
+    const onLeave = () => setIsVisible(false);
+    const onEnter = () => setIsVisible(true);
 
-    checkIsDesktop();
-    window.addEventListener('resize', checkIsDesktop);
-
-    const updateMousePosition = (e: MouseEvent) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-      setIsVisible(true);
-    };
-
-    const handleMouseLeave = () => setIsVisible(false);
-    const handleMouseEnter = () => setIsVisible(true);
-
-    // Only add mouse event listeners on desktop
-    if (isDesktop) {
-      window.addEventListener('mousemove', updateMousePosition);
-      document.addEventListener('mouseleave', handleMouseLeave);
-      document.addEventListener('mouseenter', handleMouseEnter);
-    }
-
+    window.addEventListener('mousemove', onMove, { passive: true });
+    document.addEventListener('mouseleave', onLeave);
+    document.addEventListener('mouseenter', onEnter);
     return () => {
-      window.removeEventListener('mousemove', updateMousePosition);
-      document.removeEventListener('mouseleave', handleMouseLeave);
-      document.removeEventListener('mouseenter', handleMouseEnter);
-      window.removeEventListener('resize', checkIsDesktop);
+      window.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseleave', onLeave);
+      document.removeEventListener('mouseenter', onEnter);
     };
-  }, [isDesktop]);
+  }, [isDesktop, x, y]);
 
-  // Don't render on mobile devices
-  if (!isDesktop) {
-    return null;
-  }
+  if (!isDesktop) return null;
 
   return (
     <>
@@ -55,16 +50,8 @@ export const CustomCursor = () => {
         }
       `}</style>
       <motion.div
-        className="fixed top-0 left-0 pointer-events-none z-[9999]"
-        animate={{
-          x: mousePosition.x - 12,
-          y: mousePosition.y - 12,
-          opacity: isVisible ? 1 : 0,
-        }}
-        transition={{
-          type: "tween",
-          duration: 0,
-        }}
+        className="fixed top-0 left-0 pointer-events-none z-[9999] transition-opacity duration-200"
+        style={{ x, y, opacity: isVisible ? 1 : 0 }}
       >
         <svg
           stroke="currentColor"

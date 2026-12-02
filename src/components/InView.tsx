@@ -13,7 +13,7 @@ interface InViewProps {
 }
 
 const defaultVariants: Variants = {
-  hidden: { opacity: 0, y: 18, filter: "blur(4px)" },
+  hidden: { opacity: 0, y: 24, filter: "blur(4px)" },
   visible: { opacity: 1, y: 0, filter: "blur(0px)" },
 };
 
@@ -22,7 +22,7 @@ export default function InView({
   className,
   once = true,
   variants = defaultVariants,
-  transition = { duration: 0.6, ease: "easeOut" },
+  transition = { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
 }: InViewProps) {
   const controls = useAnimation();
   const { ref, inView } = useInView({ triggerOnce: once, rootMargin: "-10% 0px" });

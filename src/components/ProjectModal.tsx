@@ -1,9 +1,9 @@
 "use client";
 
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, ExternalLink, Github, Calendar, MapPin, Users, TrendingUp } from 'lucide-react';
-import Image from 'next/image';
+import React, { useEffect, useState } from "react";
+import { motion, AnimatePresence, PanInfo, useDragControls } from "framer-motion";
+import { X, ExternalLink, Github, Calendar, MapPin, Briefcase, TrendingUp, Check } from "lucide-react";
+import Image from "next/image";
 
 interface Project {
   id: string;
@@ -19,7 +19,7 @@ interface Project {
   image: string;
   link: string;
   github?: string;
-  type: 'live' | 'personal';
+  type: "live" | "personal";
 }
 
 interface ProjectModalProps {
@@ -28,192 +28,254 @@ interface ProjectModalProps {
   project: Project | null;
 }
 
+const useIsMobile = (query = "(max-width: 767px)") => {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, [query]);
+  return isMobile;
+};
+
+const sheetVariants = {
+  hidden: { y: "100%" },
+  visible: { y: 0, transition: { type: "spring", damping: 32, stiffness: 320, mass: 0.9 } },
+  exit: { y: "100%", transition: { duration: 0.28, ease: [0.32, 0.72, 0, 1] } },
+};
+
+const dialogVariants = {
+  hidden: { opacity: 0, scale: 0.96, y: 16 },
+  visible: { opacity: 1, scale: 1, y: 0, transition: { type: "spring", damping: 28, stiffness: 300 } },
+  exit: { opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.18, ease: "easeIn" } },
+};
+
+const contentVariants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
+};
+
 const ProjectModal: React.FC<ProjectModalProps> = ({ isOpen, onClose, project }) => {
-  if (!project) return null;
+  const isMobile = useIsMobile();
+  const dragControls = useDragControls();
+
+  // Lock page scroll + close on Escape
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen, onClose]);
+
+  const handleDragEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > 120 || info.velocity.y > 500) onClose();
+  };
 
   return (
     <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8 bg-black/40 backdrop-blur-sm"
-          onClick={onClose}
-        >
+      {isOpen && project && (
+        <div className="fixed inset-0 z-[100] flex items-end md:items-center justify-center md:p-8">
+          {/* Backdrop */}
           <motion.div
-            initial={{ scale: 0.95, opacity: 0, y: 10 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 10 }}
-            transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto bg-[#fafafa] dark:bg-[#121212] border-2 border-slate-800 dark:border-slate-300 shadow-[6px_6px_0_0_#ff7e5f] dark:shadow-[6px_6px_0_0_#ff7e5f] rounded-2xl flex flex-col"
-            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={onClose}
+          />
+
+          {/* Panel */}
+          <motion.div
+            key={isMobile ? "sheet" : "dialog"}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
+            variants={isMobile ? sheetVariants : dialogVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            drag={isMobile ? "y" : false}
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={isMobile ? handleDragEnd : undefined}
+            className="relative w-full md:max-w-4xl max-h-[92vh] md:max-h-[88vh] flex flex-col overflow-hidden
+                       bg-[#141416] text-gray-200 border border-white/10
+                       rounded-t-3xl md:rounded-2xl shadow-[0_24px_80px_-12px_rgba(0,0,0,0.7)]"
           >
-            {/* Header / Nav */}
-            <div className="sticky top-0 z-20 flex justify-between items-center p-4 border-b-2 border-slate-800 dark:border-slate-700 bg-[#fafafa] dark:bg-[#121212]">
-              <div className="flex space-x-2">
-                <div className="w-3.5 h-3.5 rounded-full border border-slate-800 dark:border-slate-300 bg-[#ff7e5f]" />
-                <div className="w-3.5 h-3.5 rounded-full border border-slate-800 dark:border-slate-300 bg-[#feb47b]" />
-                <div className="w-3.5 h-3.5 rounded-full border border-slate-800 dark:border-slate-300 bg-[#d4a574]" />
-              </div>
-              <button
-                onClick={onClose}
-                className="p-1.5 border-2 border-slate-800 dark:border-slate-300 rounded-lg bg-white dark:bg-slate-800 hover:bg-[#ff7e5f] hover:text-white transition-colors shadow-[2px_2px_0_0_#1e293b] dark:shadow-[2px_2px_0_0_#cbd5e1] hover:translate-y-0.5 hover:translate-x-0.5 hover:shadow-none active:scale-95 text-slate-800 dark:text-slate-200"
-              >
-                <X className="w-5 h-5 font-bold" />
-              </button>
+            {/* Mobile drag handle */}
+            <div
+              className="md:hidden flex justify-center pt-3 pb-3 cursor-grab active:cursor-grabbing touch-none"
+              onPointerDown={(e) => dragControls.start(e)}
+            >
+              <span className="h-1.5 w-10 rounded-full bg-white/20" />
             </div>
 
-            {/* Body */}
-            <div className="p-6 md:p-10 flex flex-col gap-8 text-slate-800 dark:text-slate-100">
-              
-              {/* Title & Stats */}
-              <div className="flex flex-col lg:flex-row gap-8 items-start">
-                <div className="flex-1 space-y-5 w-full">
-                  <div className="inline-flex items-center border-2 border-slate-800 dark:border-slate-500 bg-[#feb47b] text-slate-900 px-3 py-1 font-bold text-xs uppercase tracking-wider shadow-[3px_3px_0_0_#1e293b] dark:shadow-[3px_3px_0_0_#64748b] rounded-md">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-900 mr-2 animate-pulse"></span>
-                    {project.type === 'live' ? 'Live Project' : 'Personal Project'}
+            {/* Close */}
+            <button
+              onClick={onClose}
+              aria-label="Close"
+              className="absolute top-3 right-3 md:top-4 md:right-4 z-20 grid place-items-center h-9 w-9 rounded-full
+                         bg-black/40 backdrop-blur border border-white/10 text-gray-300
+                         hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Scrollable content */}
+            <div className="overflow-y-auto overscroll-contain">
+              <motion.div variants={contentVariants} initial="hidden" animate="visible">
+                {/* Hero image */}
+                <motion.div variants={itemVariants} className="px-4 md:px-6 pt-0 md:pt-6">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl md:rounded-2xl border border-white/10 bg-white/5">
+                    <Image
+                      src={project.image}
+                      alt={project.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 900px"
+                      className="object-cover object-top"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#141416] via-transparent to-transparent opacity-70" />
                   </div>
-                  
-                  <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight break-words text-slate-900 dark:text-white">
-                    {project.title}
-                  </h2>
-                  
-                  {project.company && (
-                    <p className="text-xl font-bold border-l-[4px] border-[#ff7e5f] pl-4 text-slate-700 dark:text-slate-300">
-                      {project.company}
-                    </p>
-                  )}
+                </motion.div>
 
-                  {(project.role || project.duration || project.location) && (
-                    <div className="flex flex-wrap gap-4 text-sm font-semibold p-4 border-2 border-slate-800 dark:border-slate-600 bg-white dark:bg-[#1a1a1a] shadow-[4px_4px_0_0_#1e293b] dark:shadow-[4px_4px_0_0_#475569] rounded-xl flex-col sm:flex-row">
-                      {project.role && (
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-[#ff7e5f]" />
-                          <span>{project.role}</span>
-                        </div>
-                      )}
-                      {project.duration && (
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-[#ff7e5f]" />
-                          <span>{project.duration}</span>
-                        </div>
-                      )}
-                      {project.location && (
-                        <div className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-[#ff7e5f]" />
-                          <span>{project.location}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                <div className="px-5 md:px-10 pt-6 pb-8 md:pb-10 flex flex-col gap-7">
+                  {/* Title block */}
+                  <motion.div variants={itemVariants} className="space-y-3">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#ff7e5f]/30 bg-[#ff7e5f]/10 px-3 py-1 text-xs font-medium text-[#feb47b]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#ff7e5f]" />
+                      {project.type === "live" ? "Live Project" : "Personal Project"}
+                    </span>
+                    <h2 id="project-modal-title" className="text-2xl md:text-4xl font-semibold tracking-tight text-white">
+                      {project.title}
+                    </h2>
+                    {(project.role || project.duration || project.location) && (
+                      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-400">
+                        {project.role && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Briefcase className="w-4 h-4 text-[#feb47b]" />
+                            {project.role}
+                            {project.company && project.company !== project.title && (
+                              <span className="text-gray-500">· {project.company}</span>
+                            )}
+                          </span>
+                        )}
+                        {project.duration && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="w-4 h-4 text-[#feb47b]" />
+                            {project.duration}
+                          </span>
+                        )}
+                        {project.location && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="w-4 h-4 text-[#feb47b]" />
+                            {project.location}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </motion.div>
 
-                  <p className="text-base md:text-lg font-medium leading-relaxed">
+                  <motion.p variants={itemVariants} className="text-[15px] md:text-base leading-relaxed text-gray-300">
                     {project.description}
-                  </p>
+                  </motion.p>
 
                   {/* Links */}
-                  <div className="flex flex-wrap gap-4 pt-2">
+                  <motion.div variants={itemVariants} className="flex flex-wrap gap-3">
                     <a
                       href={project.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-5 py-2.5 border-2 border-slate-800 dark:border-slate-300 text-slate-900 bg-[#ff7e5f] font-bold shadow-[4px_4px_0_0_#1e293b] hover:shadow-[1px_1px_0_0_#1e293b] dark:shadow-[4px_4px_0_0_#cbd5e1] dark:hover:shadow-[1px_1px_0_0_#cbd5e1] hover:translate-y-[3px] hover:translate-x-[3px] transition-all rounded-lg"
+                      className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#ff7e5f] to-[#feb47b] px-5 py-2.5 text-sm font-semibold text-black
+                                 hover:brightness-110 active:scale-[0.98] transition"
                     >
                       <ExternalLink className="w-4 h-4" />
-                      Live Demo
+                      Visit Site
                     </a>
                     {project.github && (
                       <a
                         href={project.github}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 px-5 py-2.5 border-2 border-slate-800 dark:border-slate-300 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold shadow-[4px_4px_0_0_#1e293b] hover:shadow-[1px_1px_0_0_#1e293b] dark:shadow-[4px_4px_0_0_#cbd5e1] dark:hover:shadow-[1px_1px_0_0_#cbd5e1] hover:translate-y-[3px] hover:translate-x-[3px] transition-all rounded-lg"
+                        className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white
+                                   hover:bg-white/10 active:scale-[0.98] transition"
                       >
                         <Github className="w-4 h-4" />
-                        GitHub
+                        Source
                       </a>
                     )}
-                  </div>
-                </div>
+                  </motion.div>
 
-                {/* Project Image */}
-                <div className="w-full lg:w-[420px] flex-shrink-0">
-                  <div className="relative rounded-xl border-2 border-slate-800 dark:border-slate-600 overflow-hidden shadow-[6px_6px_0_0_#1e293b] dark:shadow-[6px_6px_0_0_#475569] group mt-1 bg-white">
-                    <div className="aspect-video relative w-full h-full">
-                      <Image
-                        src={project.image}
-                        alt={project.title}
-                        fill
-                        className="object-cover object-top group-hover:scale-105 transition-transform duration-500 will-change-transform"
-                      />
+                  {/* Tech */}
+                  <motion.div variants={itemVariants} className="space-y-3">
+                    <h3 className="text-xs font-medium uppercase tracking-widest text-gray-500">Tech Stack</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {project.technologies.map((tech) => (
+                        <span
+                          key={tech}
+                          className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs md:text-sm text-gray-300"
+                        >
+                          {tech}
+                        </span>
+                      ))}
                     </div>
-                  </div>
-                </div>
-              </div>
+                  </motion.div>
 
-              {/* Technologies */}
-              <div className="pt-2">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 bg-[#ff7e5f] border border-slate-800 rounded-full"></div>
-                  Tech Stack
-                </h3>
-                <div className="flex flex-wrap gap-2.5">
-                  {project.technologies.map((tech, index) => (
-                    <span
-                      key={index}
-                      className="px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-2 border-slate-800 dark:border-slate-600 text-sm font-semibold shadow-[3px_3px_0_0_#1e293b] dark:shadow-[3px_3px_0_0_#475569] hover:-translate-y-0.5 transition-transform rounded-md cursor-default"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* What I Did & Impact */}
-              {(project.achievements || project.impact) && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
-                  {/* What I Did - Only for live projects */}
-                  {project.achievements && project.achievements.length > 0 && (
-                    <div className="border-2 border-slate-800 dark:border-slate-600 p-6 bg-white dark:bg-[#1a1a1a] shadow-[4px_4px_0_0_#1e293b] dark:shadow-[4px_4px_0_0_#475569] rounded-xl">
-                      <h3 className="text-xl font-bold mb-5 flex items-center gap-2">
-                        What I Did
-                      </h3>
-                      <ul className="space-y-4">
-                        {project.achievements.map((achievement, index) => (
-                          <li key={index} className="flex items-start gap-3 font-medium text-[15px] md:text-base text-slate-700 dark:text-slate-300">
-                            <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-[#feb47b] border-2 border-slate-800 text-slate-900 font-bold shadow-[2px_2px_0_0_#1e293b] rounded-full text-xs mt-0.5">
-                              {index + 1}
-                            </span>
-                            <span className="leading-snug">{achievement}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Impact - Only for live projects */}
-                  {project.impact && project.impact.length > 0 && (
-                    <div className="border-2 border-slate-800 dark:border-slate-600 p-6 bg-gradient-to-br from-[#ff7e5f]/10 to-[#feb47b]/10 dark:from-[#ff7e5f]/5 dark:to-[#feb47b]/5 shadow-[4px_4px_0_0_#1e293b] dark:shadow-[4px_4px_0_0_#475569] rounded-xl">
-                      <h3 className="text-xl font-bold mb-5 flex items-center gap-2">
-                        <TrendingUp className="w-5 h-5 text-[#ff7e5f]" />
-                        Impact
-                      </h3>
-                      <ul className="space-y-4">
-                        {project.impact.map((impact, index) => (
-                          <li key={index} className="flex items-start gap-3 font-medium text-[15px] md:text-base text-slate-700 dark:text-slate-300">
-                            <div className="w-2 h-2 bg-[#ff7e5f] border border-slate-800 rounded-sm mt-1.5 flex-shrink-0 shadow-[1px_1px_0_0_#1e293b]" />
-                            <span className="leading-snug">{impact}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                  {/* What I did & impact */}
+                  {((project.achievements?.length ?? 0) > 0 || (project.impact?.length ?? 0) > 0) && (
+                    <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      {project.achievements && project.achievements.length > 0 && (
+                        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 md:p-6">
+                          <h3 className="mb-4 text-base font-semibold text-white">What I Did</h3>
+                          <ul className="space-y-3">
+                            {project.achievements.map((a, i) => (
+                              <li key={i} className="flex gap-3 text-sm leading-relaxed text-gray-300">
+                                <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#feb47b]" />
+                                <span>{a}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {project.impact && project.impact.length > 0 && (
+                        <div className="rounded-2xl border border-[#ff7e5f]/20 bg-gradient-to-br from-[#ff7e5f]/[0.08] to-transparent p-5 md:p-6">
+                          <h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-white">
+                            <TrendingUp className="h-4 w-4 text-[#ff7e5f]" />
+                            Impact
+                          </h3>
+                          <ul className="space-y-3">
+                            {project.impact.map((m, i) => (
+                              <li key={i} className="flex gap-3 text-sm leading-relaxed text-gray-300">
+                                <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#ff7e5f]" />
+                                <span>{m}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </motion.div>
                   )}
                 </div>
-              )}
+              </motion.div>
+              {/* iOS safe area */}
+              <div className="md:hidden h-[env(safe-area-inset-bottom)]" />
             </div>
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );

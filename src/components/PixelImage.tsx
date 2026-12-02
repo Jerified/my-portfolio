@@ -78,7 +78,7 @@ export const PixelImage: React.FC<PixelImageProps> = ({
   return (
     <div ref={containerRef} className={`relative overflow-hidden ${className}`}>
       {/* Original image with placeholder */}
-      <div className="relative">
+      <div className="relative h-full w-full">
         <Image
           src={src}
           alt={alt}
@@ -87,7 +87,8 @@ export const PixelImage: React.FC<PixelImageProps> = ({
           onLoad={handleImageLoad}
           placeholder={blurDataURL ? "blur" : "empty"}
           blurDataURL={blurDataURL}
-          className={`transition-opacity duration-300 ${
+          sizes="(max-width: 1024px) 100vw, 700px"
+          className={`h-full w-full object-cover object-top transition-[opacity,transform] duration-700 ease-out group-hover:scale-[1.03] ${
             showColor ? "opacity-100" : "opacity-0"
           }`}
         />

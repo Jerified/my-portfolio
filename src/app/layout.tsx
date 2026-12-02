@@ -12,6 +12,7 @@ import TransitionOverlay from "@/components/TransitionOverlay";
 import ShaderLikeBackground from "@/components/ShaderLikeBackground";
 import { CustomCursor } from "@/components/CustomCursor";
 import StructuredData from "@/components/StructuredData";
+import MotionProvider from "@/components/MotionProvider";
 
 const inter = Inter({ 
 subsets: ["latin"] 
@@ -108,7 +109,7 @@ export default function RootLayout({
               <LeftSide />
             </div>
             <div className="mx-auto p-4">
-              {children}
+              <MotionProvider>{children}</MotionProvider>
             </div>
             <div className="hidden lg:inline-flex w-32 h-full fixed right-0 bottom-0">
               <RightSide />
