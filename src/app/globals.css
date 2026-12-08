@@ -122,3 +122,22 @@
     }
   }
 }
+/* ───────── Feature icons (About highlights). One small move on card hover. ───────── */
+.fi * { transform-box: fill-box; transform-origin: center; transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+
+.group:hover .fi-fast path { animation: fi-draw .6s ease-out; }
+@keyframes fi-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+
+.fi-tap { transform-origin: 0 0; }
+.group:hover .fi-tap { animation: fi-tap .45s ease-out; }
+@keyframes fi-tap { 40% { transform: scale(.86); } }
+
+.group:hover .fi-phone { transform: translateY(-1.5px); }
+
+.group:hover .fi-ball { transform: translateX(1.5px); }
+.fi-lines { transform-origin: right center; }
+.group:hover .fi-lines { transform: scaleX(1.25); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fi *, .group:hover .fi * { animation: none !important; transition: none !important; }
+}
